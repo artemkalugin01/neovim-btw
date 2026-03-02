@@ -70,4 +70,7 @@ return require('packer').startup(function(use)
         end,
     }
 
+    -- 99 AI agent plugin
+    use "ThePrimeagen/99"
+
 end)

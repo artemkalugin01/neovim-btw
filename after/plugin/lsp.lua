@@ -1,3 +1,22 @@
+-- Suppress lspconfig deprecation warnings
+local original_deprecate = vim.deprecate
+vim.deprecate = function(name, alternative, version, plugin)
+    if name and name:match("require%('lspconfig'%).*framework") then
+        return
+    end
+    return original_deprecate(name, alternative, version, plugin)
+end
+
+-- Suppress stylua and buf_ls error notifications
+-- These are formatters, not LSP servers, and should not be started as such
+local original_notify = vim.notify
+vim.notify = function(msg, level, opts)
+    if type(msg) == "string" and (msg:match("Stylua quit") or msg:match("buf_ls") or msg:match("stylua.*exit code")) then
+        return
+    end
+    return original_notify(msg, level, opts)
+end
+
 -- FIX FOR GO.WORK error with gopls
 vim.lsp.handlers["$/fileWatch"] = function(err, result, ctx)
     if err and err.message:match("ENOENT") then
@@ -29,36 +48,39 @@ local on_attach = function(client, bufnr)
     local opts = { buffer = bufnr }
 
     -- Key mappings
-    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)   -- Go to definition
-    vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)         -- Hover documentation
-    vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts) -- Go to implementation
-    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)   -- List references
-    vim.keymap.set('n', '<leader>cn', vim.lsp.buf.rename, opts) -- Rename symbol
-    -- vim.keymap.set('n', '<F3>', function()
-        --   vim.lsp.buf.format({ async = true })
-        -- end, opts)
-        vim.api.nvim_create_user_command('Format', function() -- Format code
-            vim.lsp.buf.format({ async = true })
-        end, {})
+    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+    vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+    vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
+    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
+    vim.keymap.set('n', '<leader>cn', vim.lsp.buf.rename, opts)
+    vim.api.nvim_create_user_command('Format', function()
+        vim.lsp.buf.format({ async = true })
+    end, {})
+    vim.keymap.set("n", "<leader>ws", function() vim.lsp.buf.workspace_symbol() end, opts)
+    vim.keymap.set("n", "<leader>ca", function() vim.lsp.buf.code_action() end, opts)
+    vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)
+end
 
-        -- vim.keymap.set('n', '<F4>', vim.lsp.buf.code_action, opts)       -- Code actions
+-- Set up LSP servers using lsp-zero's configure method
+lsp_zero.configure('pyright', {
+    on_attach = on_attach,
+    capabilities = capabilities,
+})
 
-        vim.keymap.set("n", "K", function() vim.lsp.buf.hover() end, opts)
-        vim.keymap.set("n", "<leader>ws", function() vim.lsp.buf.workspace_symbol() end, opts) -- Some kind of search?
-        vim.keymap.set("n", "<leader>ca", function() vim.lsp.buf.code_action() end, opts)    -- Shows available code actions (e.g., quick fixes, refactoring)
-        vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)      -- Signature help -- some kind of docs?
-    end
+lsp_zero.configure('bashls', {
+    on_attach = on_attach,
+    capabilities = capabilities,
+})
 
-    -- Set up handlers for the LSP servers
-    require('mason-lspconfig').setup_handlers({
-        function(server_name)
-            require('lspconfig')[server_name].setup({
-                on_attach = on_attach,
-                capabilities = capabilities,
-                -- Add any server-specific settings here
-            })
-        end,
-    })
+lsp_zero.configure('lua_ls', {
+    on_attach = on_attach,
+    capabilities = capabilities,
+})
+
+lsp_zero.configure('gopls', {
+    on_attach = on_attach,
+    capabilities = capabilities,
+})
 
     -- Import nvim-cmp and LuaSnip
     local cmp = require('cmp')

@@ -74,6 +74,11 @@ end
 time([[try_loadstring definition]], false)
 time([[Defining packer_plugins]], true)
 _G.packer_plugins = {
+  ["99"] = {
+    loaded = true,
+    path = "/Users/artemkalugin/.local/share/nvim/site/pack/packer/start/99",
+    url = "https://github.com/ThePrimeagen/99"
+  },
   LuaSnip = {
     loaded = true,
     path = "/Users/artemkalugin/.local/share/nvim/site/pack/packer/start/LuaSnip",
@@ -155,6 +160,11 @@ _G.packer_plugins = {
     path = "/Users/artemkalugin/.local/share/nvim/site/pack/packer/start/rose-pine",
     url = "https://github.com/rose-pine/neovim"
   },
+  ["supermaven-nvim"] = {
+    loaded = true,
+    path = "/Users/artemkalugin/.local/share/nvim/site/pack/packer/start/supermaven-nvim",
+    url = "https://github.com/supermaven-inc/supermaven-nvim"
+  },
   ["telescope.nvim"] = {
     loaded = true,
     path = "/Users/artemkalugin/.local/share/nvim/site/pack/packer/start/telescope.nvim",
@@ -170,7 +180,12 @@ _G.packer_plugins = {
 time([[Defining packer_plugins]], false)
 -- Config for: rose-pine
 time([[Config for rose-pine]], true)
-try_loadstring("\27LJ\2\n>\0\0\3\0\3\0\0056\0\0\0009\0\1\0'\2\2\0B\0\2\1K\0\1\0\31colorscheme rose-pine-moon\bcmd\bvim\0", "config", "rose-pine")
+local success, err = pcall(vim.cmd, "colorscheme rose-pine-moon")
+if not success then
+  vim.schedule(function()
+    vim.api.nvim_notify('packer.nvim: Error running config for rose-pine: ' .. err, vim.log.levels.ERROR, {})
+  end)
+end
 time([[Config for rose-pine]], false)
 
 _G._packer.inside_compile = false
