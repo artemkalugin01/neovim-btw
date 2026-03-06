@@ -55,6 +55,9 @@ return require('packer').startup(function(use)
             -- Autocompletion
             { 'hrsh7th/nvim-cmp' }, -- Required
             { 'hrsh7th/cmp-nvim-lsp' }, -- Required
+            { 'hrsh7th/cmp-buffer' }, -- Buffer source
+            { 'hrsh7th/cmp-path' }, -- Path source
+            { 'saadparwaiz1/cmp_luasnip' }, -- Snippet source
             { 'L3MON4D3/LuaSnip' }, -- Required
         }
     }

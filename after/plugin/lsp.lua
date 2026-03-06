@@ -21,7 +21,7 @@ require('mason').setup()
 
 -- Ensure the desired LSP servers are installed
 require('mason-lspconfig').setup({
-    ensure_installed = { 'pyright', 'bashls', 'lua_ls', 'gopls'},
+    ensure_installed = { 'pyright', 'ruff', 'gopls', 'clangd', 'bashls', 'lua_ls' },
     automatic_installation = true,
 })
 
@@ -30,42 +30,78 @@ local capabilities = require('cmp_nvim_lsp').default_capabilities()
 
 -- Define an on_attach function
 local on_attach = function(client, bufnr)
-    local opts = { buffer = bufnr }
+    local opts = { buffer = bufnr, noremap = true, silent = true }
 
     -- Key mappings
-    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)   -- Go to definition
-    vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)         -- Hover documentation
-    vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts) -- Go to implementation
-    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)   -- List references
-    vim.keymap.set('n', '<leader>cn', vim.lsp.buf.rename, opts) -- Rename symbol
-    vim.api.nvim_create_user_command('Format', function() -- Format code
+    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
+    vim.keymap.set('n', 'ca', vim.lsp.buf.code_action, opts)
+    vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+    vim.keymap.set('n', 'gi', vim.lsp.buf.implementation, opts)
+    vim.keymap.set('n', '<leader>cn', vim.lsp.buf.rename, opts)
+
+    vim.api.nvim_create_user_command('Format', function()
         vim.lsp.buf.format({ async = true })
     end, {})
-    vim.keymap.set("n", "<leader>ws", function() vim.lsp.buf.workspace_symbol() end, opts) -- Some kind of search?
-    vim.keymap.set("n", "<leader>ca", function() vim.lsp.buf.code_action() end, opts)    -- Shows available code actions (e.g., quick fixes, refactoring)
-    vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)      -- Signature help -- some kind of docs?
+    -- vim.keymap.set("n", "<leader>ws", function() vim.lsp.buf.workspace_symbol() end, opts) -- Some kind of search?
+    -- vim.keymap.set("n", "<leader>ca", function() vim.lsp.buf.code_action() end, opts)    -- Shows available code actions (e.g., quick fixes, refactoring)
+    -- vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)      -- Signature help -- some kind of docs?
 end
 
--- Use native vim.lsp.config for Neovim 0.11+
+-- Python
 vim.lsp.config('pyright', {
     on_attach = on_attach,
     capabilities = capabilities,
+    cmd = { 'pyright-langserver', '--stdio' },
+    settings = {
+        python = {
+            analysis = {
+                autoSearchPaths = true,
+                diagnosticMode = 'workspace',
+                useLibraryCodeForTypes = true,
+                typeCheckingMode = 'basic',
+            },
+        },
+    },
 })
 
-vim.lsp.config('bashls', {
+vim.lsp.config('ruff', {
     on_attach = on_attach,
     capabilities = capabilities,
+    cmd = { 'ruff', 'server' },
+    settings = {
+        ruff = {
+            organizeImports = true,
+            fixAll = true,
+        },
+    },
 })
 
-vim.lsp.config('lua_ls', {
-    on_attach = on_attach,
-    capabilities = capabilities,
-})
-
+-- Golang
 vim.lsp.config('gopls', {
     on_attach = on_attach,
     capabilities = capabilities,
+    settings = {
+        gopls = {
+            analyses = {
+                unusedparams = true,
+            },
+            staticcheck = true,
+        },
+    },
 })
+
+-- C/C++
+vim.lsp.config('clangd', {
+    on_attach = on_attach,
+    capabilities = capabilities,
+})
+
+-- Enable servers
+vim.lsp.enable('pyright')
+vim.lsp.enable('ruff')
+vim.lsp.enable('gopls')
+vim.lsp.enable('clangd')
 
 -- Import nvim-cmp and LuaSnip
 local cmp = require('cmp')
@@ -79,21 +115,21 @@ cmp.setup({
     },
     snippet = {
         expand = function(args)
-            luasnip.lsp_expand(args.body) -- For LuaSnip users
+            luasnip.lsp_expand(args.body)
         end,
     },
     mapping = {
-        ['<C-b>'] = cmp.mapping.scroll_docs(-4),       -- Scroll up in documentation
-        ['<C-f>'] = cmp.mapping.scroll_docs(4),        -- Scroll down in documentation
-        ['<C-Space>'] = cmp.mapping.complete(),        -- Manually trigger completion
-        ['<CR>'] = cmp.mapping.confirm({ select = true }), -- Accept completion
+        ['<C-b>'] = cmp.mapping.scroll_docs(-4),
+        ['<C-f>'] = cmp.mapping.scroll_docs(4),
+        ['<C-Space>'] = cmp.mapping.complete(),
+        ['<CR>'] = cmp.mapping.confirm({ select = true }),
         ['<Tab>'] = cmp.mapping(function(fallback)
             if cmp.visible() then
                 cmp.select_next_item()
             elseif luasnip.expand_or_jumpable() then
                 luasnip.expand_or_jump()
             else
-                fallback() -- Fallback to default Tab behavior
+                fallback()
             end
         end, { 'i', 's' }),
         ['<S-Tab>'] = cmp.mapping(function(fallback)
@@ -102,14 +138,16 @@ cmp.setup({
             elseif luasnip.jumpable(-1) then
                 luasnip.jump(-1)
             else
-                fallback() -- Fallback to default Shift-Tab behavior
+                fallback()
             end
         end, { 'i', 's' }),
-        ['<C-n>'] = cmp.mapping.select_next_item(), -- Alternative navigation
+        ['<C-n>'] = cmp.mapping.select_next_item(),
         ['<C-p>'] = cmp.mapping.select_prev_item(),
     },
     sources = {
-        { name = 'nvim_lsp', duplicates = false }, -- LSP source for nvim-cmp
-        { name = 'luasnip' }, -- Snippet source
+        { name = 'nvim_lsp' },
+        { name = 'luasnip' },
+        { name = 'path' },
+        { name = 'buffer' },
     },
 })
