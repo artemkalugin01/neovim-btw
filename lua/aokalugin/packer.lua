@@ -27,8 +27,12 @@ return require('packer').startup(function(use)
     -- Plenary (utility functions required by many plugins)
     use 'nvim-lua/plenary.nvim'
 
-    -- Harpoon plugin for quick file navigation
-    use 'theprimeagen/harpoon'
+    -- Harpoon plugin for quick file navigation (v2)
+    use {
+        'theprimeagen/harpoon',
+        branch = 'harpoon2',
+        requires = { 'nvim-lua/plenary.nvim' }
+    }
 
     -- Git integration
     use 'tpope/vim-fugitive'
@@ -66,12 +70,7 @@ return require('packer').startup(function(use)
     use { 'kevinhwang91/nvim-ufo', requires = 'kevinhwang91/promise-async' }
 
     -- AI Autocompletion
-    use {
-        "supermaven-inc/supermaven-nvim",
-        config = function()
-            require("supermaven-nvim").setup({})
-        end,
-    }
+    use "supermaven-inc/supermaven-nvim"
 
     -- 99 AI agent plugin
     use "ThePrimeagen/99"
