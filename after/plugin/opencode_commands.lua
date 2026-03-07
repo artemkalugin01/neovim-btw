@@ -32,14 +32,20 @@ Please analyze the code changes and provide a detailed review covering:
 4. **Security Issues** - Identify potential security vulnerabilities
 5. **Performance Concerns** - Point out any performance issues or optimizations needed
 
-Format your response as a list of findings. For each issue, include:
-- File path (if applicable)
-- Line number or function name (if applicable)
-- Severity (Critical/High/Medium/Low)
-- Description of the issue
-- Suggested fix or improvement
+CRITICAL: Format EACH finding EXACTLY in this pipe-delimited format (one line per issue):
+filepath|linenumber severity|description
 
-If everything looks good, explicitly state "No issues found."
+Severity must be one of: error, warning, info
+Use "error" for Critical/High severity issues
+Use "warning" for Medium severity issues  
+Use "info" for Low/minor suggestions
+
+Examples:
+src/app.py|45 error|SQL injection vulnerability in user input - use parameterized queries instead of string concatenation
+src/models.py|120 warning|Missing docstring for function 'calculate_total' - add descriptive documentation
+src/utils.py|8 info|Unused import 'os' should be removed for code cleanliness
+
+If everything looks good, state "No issues found."
 ]], file_list, diff)
 
     vim.notify("Running opencode review against dev branch...", vim.log.levels.INFO)
@@ -53,43 +59,83 @@ If everything looks good, explicitly state "No issues found."
 
         local lines = vim.split(result, "\n")
         local qf_items = {}
-
+        
+        -- Parse pipe-delimited format: filename|linenumber severity|description
         for _, line in ipairs(lines) do
-            local file, lnum, text = line:match("^(.-):(%d+):%s*(.+)$")
-            if not file then
-                file, text = line:match("^(.-):%s*(.+)$")
-                lnum = 1
-            end
-
-            if file and text then
-                table.insert(qf_items, {
-                    filename = file,
-                    lnum = tonumber(lnum) or 1,
-                    text = text,
-                    type = 'W',
-                })
+            -- Skip empty lines and headers
+            if line ~= "" and not line:match("^===") then
+                -- Match format: filepath|linenumber severity|description
+                -- Need to escape | as %| in Lua patterns
+                local file, lnum_str, severity, text = line:match("^([^%|]+)%|(%d+)%s+(%a+)%s*%|%s*(.+)$")
+                
+                if not file then
+                    -- Try simpler format: filepath|linenumber|description
+                    file, lnum_str, text = line:match("^([^%|]+)%|(%d+)%|%s*(.+)$")
+                end
+                
+                if file and lnum_str then
+                    local lnum = tonumber(lnum_str)
+                    if lnum and lnum > 0 then
+                        -- Determine type from severity or defaults
+                        local qf_type = 'I'
+                        if severity then
+                            local sev_lower = severity:lower()
+                            if sev_lower:match("error") then
+                                qf_type = 'E'
+                            elseif sev_lower:match("warn") then
+                                qf_type = 'W'
+                            end
+                        else
+                            -- Infer from text content
+                            local text_lower = (text or ""):lower()
+                            if text_lower:match("critical") or text_lower:match("security") then
+                                qf_type = 'E'
+                            elseif text_lower:match("high") then
+                                qf_type = 'E'
+                            elseif text_lower:match("medium") or text_lower:match("warning") then
+                                qf_type = 'W'
+                            end
+                        end
+                        
+                        table.insert(qf_items, {
+                            filename = vim.trim(file),
+                            lnum = lnum,
+                            text = text and vim.trim(text):sub(1, 250) or "Issue found",
+                            type = qf_type,
+                        })
+                    end
+                end
             end
         end
 
         if #qf_items == 0 then
-            -- No structured items found, show full output
-            table.insert(qf_items, {
-                text = "Review Complete - Full Output:",
-                type = 'I',
-            })
+            -- Fallback: try to parse any line with | characters
             for _, line in ipairs(lines) do
-                if line ~= "" then
-                    table.insert(qf_items, {
-                        text = line,
-                        type = 'I',
-                    })
+                local parts = {}
+                for part in line:gmatch("[^%|]+") do
+                    table.insert(parts, vim.trim(part))
+                end
+                
+                if #parts >= 3 then
+                    local file = parts[1]
+                    local lnum = tonumber(parts[2])
+                    local text = parts[3]
+                    
+                    if lnum and lnum > 0 then
+                        table.insert(qf_items, {
+                            filename = file,
+                            lnum = lnum,
+                            text = text:sub(1, 250),
+                            type = 'W',
+                        })
+                    end
                 end
             end
         end
 
         vim.fn.setqflist(qf_items, 'r')
         vim.cmd('copen')
-        vim.notify("PR Review complete! Check quickfix list.", vim.log.levels.INFO)
+        vim.notify("PR Review complete! Found " .. #qf_items .. " issues. Press Enter to jump.", vim.log.levels.INFO)
         
         -- Save full result to temp file for later viewing
         opencode.save_result(result)
