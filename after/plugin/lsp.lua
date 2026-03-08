@@ -43,6 +43,11 @@ local on_attach = function(client, bufnr)
     vim.api.nvim_create_user_command('Format', function()
         vim.lsp.buf.format({ async = true })
     end, {})
+
+    -- Open LSP diagnostics in quickfix list
+    vim.keymap.set('n', '<leader>cd', function() 
+        vim.diagnostic.setqflist({open = true}) 
+    end, opts)
     -- vim.keymap.set("n", "<leader>ws", function() vim.lsp.buf.workspace_symbol() end, opts) -- Some kind of search?
     -- vim.keymap.set("n", "<leader>ca", function() vim.lsp.buf.code_action() end, opts)    -- Shows available code actions (e.g., quick fixes, refactoring)
     -- vim.keymap.set("i", "<C-h>", function() vim.lsp.buf.signature_help() end, opts)      -- Signature help -- some kind of docs?
