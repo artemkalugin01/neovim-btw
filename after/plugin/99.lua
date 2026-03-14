@@ -7,7 +7,7 @@ local cwd = vim.uv.cwd()
 local basename = vim.fs.basename(cwd)
 _99.setup({
     provider = _99.Providers.OpenCodeProvider,
-    model = "zai-coding-plan/glm-4.7-flash",
+    model = "opencode-go/kimi-k2.5",
 
     logger = {
         level = _99.DEBUG,
@@ -82,33 +82,23 @@ _99.setup({
 --
 -- likely ill add a mode check and assert on required visual mode
 -- so just prepare for it now
-vim.keymap.set("v", "<leader>9v", function()
-    _99.visual()
-end)
-
-vim.keymap.set("v", "<leader>9f", function()
-    _99.visual({
-        additional_prompt = "Complete this function. If function declaration is in scope must use parameter type hints for non staticly typed languages"
-    })
-end)
---- if you have a request you dont want to make any changes, just cancel it
-vim.keymap.set("n", "<leader>9x", function()
-    _99.stop_all_requests()
-end)
-
-vim.keymap.set("n", "<leader>9s", function()
-    _99.search()
-end)
-
 
 vim.keymap.set("n", "<leader>9m", function()
     require("99.extensions.telescope").select_model()
 end)
 
-vim.keymap.set("n", "<leader>9d", function()
-    _99.search({
-        additional_prompt = "Find bugs and issues in current file"
-    })
+
+vim.keymap.set("n", "<leader>9w", function()
+    _99.Extensions.Worker.set_work()
+end)
+
+vim.keymap.set("n", "<leader>9s", function()
+    _99.Extensions.Worker.search()
+end)
+
+--- if you have a request you dont want to make any changes, just cancel it
+vim.keymap.set("n", "<leader>9x", function()
+    _99.stop_all_requests()
 end)
 
 vim.keymap.set("n", "<leader>9l", _99.view_logs)
