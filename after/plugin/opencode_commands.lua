@@ -4,17 +4,18 @@ vim.api.nvim_create_user_command('ValidatePRLogs', function()
     opencode.show_logs()
 end, { desc = 'Show ValidatePR debug logs' })
 
-vim.api.nvim_create_user_command('ValidatePR', function()
-    local files, diff = opencode.get_diff_against_branch('dev')
+vim.api.nvim_create_user_command('ValidatePR', function(opts)
+    local branch = opts.args ~= "" and opts.args or "dev"
+    local files, diff = opencode.get_diff_against_branch(branch)
 
     if not files or #files == 0 then
-        vim.notify("No changes found compared to dev branch", vim.log.levels.INFO)
+        vim.notify("No changes found compared to " .. branch .. " branch", vim.log.levels.INFO)
         return
     end
 
     local file_list = table.concat(files, "\n")
 
-    local prompt = string.format([[You are a senior code reviewer. Review the following changes compared to the 'dev' branch.
+    local prompt = string.format([[You are a senior code reviewer. Review the following changes compared to the '%s' branch.
 
 Files changed:
 %s
@@ -46,9 +47,9 @@ src/models.py|120 warning|Missing docstring for function 'calculate_total' - add
 src/utils.py|8 info|Unused import 'os' should be removed for code cleanliness
 
 If everything looks good, state "No issues found."
-]], file_list, diff)
+]], branch, file_list, diff)
 
-    vim.notify("Running opencode review against dev branch...", vim.log.levels.INFO)
+    vim.notify("Running opencode review against " .. branch .. " branch...", vim.log.levels.INFO)
     vim.notify("Commands: :copen (open qf), :cclose (close), :ValidatePROpen (view full)", vim.log.levels.INFO)
 
         opencode.run_with_prompt(prompt, function(result)
@@ -140,7 +141,7 @@ If everything looks good, state "No issues found."
         -- Save full result to temp file for later viewing
         opencode.save_result(result)
     end)
-end, { desc = 'Validate PR changes against dev branch using opencode' })
+end, { nargs = '?', desc = 'Validate PR changes against branch (default: dev) using opencode' })
 
 vim.api.nvim_create_user_command('ValidatePROpen', function()
     opencode.open_last_result()
