@@ -57,7 +57,14 @@ vim.keymap.set("v", "<leader>l", function()
     selected = selected:gsub("\n", ""):gsub("^%s+", ""):gsub("%s+$", "")
     local line_num = vim.api.nvim_win_get_cursor(0)[1] -- current line number
     -- Create a print statement
-    local print_stmt = string.format('print(f"Line %s: <%s>: {%s}")',line_num, selected, selected)
+
+
+    -- Below is old implementation for python. Changed for golang 
+    -- local print_stmt = string.format('print(f"Line %s: <%s>: {%s}")',line_num, selected, selected)
+
+    local print_stmt = string.format('fmt.Printf("Line %d: <%s>: %%v\\n", %s)', line_num, selected, selected)
+
+
     -- Get current line's indentation
     local current_line = vim.api.nvim_get_current_line()
     local indent = current_line:match("^%s*") or ""
