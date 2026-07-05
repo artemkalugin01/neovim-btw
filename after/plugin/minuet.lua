@@ -18,13 +18,13 @@ require('minuet').setup({
     provider_options = {
         openai_fim_compatible = {
             api_key = 'TERM',
-            end_point = 'http://localhost:11434/v1/completions',
-            model = 'qwen2.5-coder:3b',
+            end_point = 'http://localhost:11435/v1/completions',
+            model = 'nate/instinct',
             name = 'Ollama',
             optional = {
-                max_tokens = 16,
-                temperature = 0.1,
-                top_p = 0.9,
+                max_tokens = 8,
+                temperature = 0,
+                top_p = 1,
             },
         },
     },
