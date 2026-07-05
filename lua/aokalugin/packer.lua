@@ -71,6 +71,7 @@ return require('packer').startup(function(use)
 
     -- AI Autocompletion
     use "supermaven-inc/supermaven-nvim"
+    use "milanglacier/minuet-ai.nvim"
 
     -- 99 AI agent plugin
     use "ThePrimeagen/99"

@@ -111,6 +111,16 @@ vim.lsp.enable('clangd')
 -- Import nvim-cmp and LuaSnip
 local cmp = require('cmp')
 local luasnip = require('luasnip')
+local minuet_virtualtext = require('minuet.virtualtext')
+
+local function try_accept_minuet()
+    if not minuet_virtualtext.action.is_visible() then
+        return false
+    end
+
+    minuet_virtualtext.action.accept()
+    return true
+end
 
 -- Setup nvim-cmp
 cmp.setup({
@@ -128,8 +138,10 @@ cmp.setup({
         ['<C-f>'] = cmp.mapping.scroll_docs(4),
         ['<C-Space>'] = cmp.mapping.complete(),
         ['<CR>'] = cmp.mapping.confirm({ select = true }),
-        ['<Tab>'] = cmp.mapping(function(fallback)
-            if cmp.visible() then
+        ['\\<Tab>'] = cmp.mapping(function(fallback)
+            if try_accept_minuet() then
+                return
+            elseif cmp.visible() then
                 cmp.select_next_item()
             elseif luasnip.expand_or_jumpable() then
                 luasnip.expand_or_jump()
