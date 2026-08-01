@@ -1,3 +1,3 @@
-require("aokalugin.packer")
-require("aokalugin.remap")
 require("aokalugin.set")
+require("aokalugin.remap")
+require("aokalugin.lazy")
