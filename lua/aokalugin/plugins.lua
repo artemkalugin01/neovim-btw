@@ -151,6 +151,7 @@ local function setup_lsp()
         capabilities = capabilities,
         settings = {
             gopls = {
+                semanticTokens = true,
                 analyses = {
                     unusedparams = true,
                 },
@@ -291,6 +292,27 @@ return {
         name = "rose-pine",
         priority = 1000,
         config = function()
+            require("rose-pine").setup({
+                highlight_groups = {
+                    ["@function.call"] = { fg = "rose" },
+                    ["@function.call.go"] = { fg = "rose" },
+                    ["@function.method.call"] = { fg = "iris" },
+                    ["@function.method.call.go"] = { fg = "iris" },
+                    ["@module.go"] = { fg = "pine" },
+                    ["@property.go"] = { fg = "foam" },
+                    ["@variable.member.go"] = { fg = "foam" },
+                    ["@variable.parameter.go"] = { fg = "gold" },
+
+                    ["@lsp.type.function"] = { link = "@function" },
+                    ["@lsp.type.method"] = { link = "@function.method.call" },
+                    ["@lsp.type.namespace"] = { link = "@module" },
+                    ["@lsp.type.parameter"] = { link = "@variable.parameter" },
+                    ["@lsp.type.property"] = { link = "@property" },
+                    ["@lsp.type.variable.go"] = { fg = "text" },
+                    ["@lsp.typemod.variable.readonly.go"] = { link = "@constant" },
+                    ["@lsp.typemod.variable.defaultLibrary.go"] = { link = "@variable.builtin" },
+                },
+            })
             vim.cmd("colorscheme rose-pine-moon")
         end,
     },
@@ -303,6 +325,7 @@ return {
     },
     {
         "nvim-treesitter/nvim-treesitter",
+        branch = "master",
         build = ":TSUpdate",
         config = setup_treesitter,
     },
