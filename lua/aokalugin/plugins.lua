@@ -3,7 +3,9 @@ local function setup_telescope()
 
     vim.keymap.set("n", "<leader>ff", builtin.find_files, { desc = "Telescope find files" })
     vim.keymap.set("n", "<C-p>", builtin.git_files, { desc = "Telescope find git(?) files" })
-    vim.keymap.set("n", "<leader>ss", "<cmd>Telescope live_grep<CR>", { noremap = true, silent = true })
+    vim.keymap.set("n", "<leader>ss", function()
+        builtin.live_grep({ additional_args = { "--fixed-strings" } })
+    end, { desc = "Telescope grep substrings" })
 end
 
 local function setup_treesitter()
