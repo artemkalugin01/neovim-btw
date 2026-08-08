@@ -261,6 +261,30 @@ local function setup_supermaven()
     })
 end
 
+local function setup_inliner(plugin)
+    local plugin_dir = plugin.dir .. "/inliner.nvim"
+    local binary = vim.fn.stdpath("data") .. "/inliner/bin/inliner-core"
+
+    vim.opt.runtimepath:prepend(plugin_dir)
+    vim.cmd("runtime plugin/inliner.lua")
+
+    vim.env.INLINER_PROVIDER = vim.env.INLINER_PROVIDER or "ollama"
+    vim.env.INLINER_OLLAMA_MODEL = vim.env.INLINER_OLLAMA_MODEL or "qwen2.5-coder:7b"
+    vim.env.INLINER_DEBUG_VERBOSE = vim.env.INLINER_DEBUG_VERBOSE or "1"
+    vim.env.INLINER_DEBUG_DIR = vim.env.INLINER_DEBUG_DIR or (vim.fn.stdpath("cache") .. "/inliner-debug")
+
+    require("inliner").setup({
+        cmd = { binary, "stdio" },
+        auto_start = true,
+        auto_suggest = true,
+        accept_key = "\\<Tab>",
+        accept_word_key = "\\1",
+        complete_key = "<M-i>",
+        dismiss_key = "<C-]>",
+        debounce_ms = 120,
+    })
+end
+
 return {
     {
         "rose-pine/neovim",
@@ -331,5 +355,17 @@ return {
     {
         "supermaven-inc/supermaven-nvim",
         config = setup_supermaven,
+    },
+    {
+        "artemkalugin01/inliner",
+        build = function(plugin)
+            local bin_dir = vim.fn.stdpath("data") .. "/inliner/bin"
+            vim.fn.mkdir(bin_dir, "p")
+            local output = vim.fn.system({ "make", "-C", plugin.dir .. "/inliner-core", "build", "BIN_DIR=" .. bin_dir })
+            if vim.v.shell_error ~= 0 then
+                error(output)
+            end
+        end,
+        config = setup_inliner,
     },
 }
