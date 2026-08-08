@@ -12,6 +12,24 @@ local function setup_treesitter()
         return
     end
 
+    local function add_markdown_info_string_directive()
+        local query = require("vim.treesitter.query")
+        query.add_directive("set-lang-from-info-string!", function(match, _, bufnr, pred, metadata)
+            local nodes = match[pred[2]]
+            local node = type(nodes) == "table" and nodes[1] or nodes
+            if not node or type(node.range) ~= "function" then
+                return
+            end
+
+            local aliases = { ex = "elixir", pl = "perl", sh = "bash", ts = "typescript" }
+            local injection_alias = vim.treesitter.get_node_text(node, bufnr):lower()
+            local lang = vim.filetype.match({ filename = "a." .. injection_alias })
+            metadata["injection.language"] = lang or aliases[injection_alias] or injection_alias
+        end, { force = true, all = false })
+    end
+
+    add_markdown_info_string_directive()
+
     configs.setup({
         ensure_installed = {
             "python",
@@ -32,6 +50,8 @@ local function setup_treesitter()
             additional_vim_regex_highlighting = false,
         },
     })
+
+    add_markdown_info_string_directive()
 end
 
 local function setup_harpoon()
