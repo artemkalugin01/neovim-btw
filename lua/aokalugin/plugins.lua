@@ -278,9 +278,6 @@ local function setup_supermaven()
         log_level = "info",
         disable_inline_completion = false,
         disable_keymaps = false,
-        condition = function()
-            return false
-        end,
     })
 end
 
@@ -399,6 +396,9 @@ return {
     },
     {
         "supermaven-inc/supermaven-nvim",
+        cond = function()
+            return vim.env.NVIM_SUPERMAVEN_ENABLED == "true"
+        end,
         config = setup_supermaven,
     },
     {

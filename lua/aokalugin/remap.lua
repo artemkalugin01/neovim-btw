@@ -77,5 +77,8 @@ vim.keymap.set("v", "<leader>l", function()
 end, { noremap = true, silent = true })
 
 -- Quickfix navigation shortcuts (vim-unimpaired style)
+vim.keymap.set("n", "<leader>lp", function()
+    vim.diagnostic.setqflist({ open = true })
+end, { noremap = true, silent = true, desc = "List problems" })
 vim.keymap.set("n", "]q", "<cmd>cnext<CR>", { noremap = true, silent = true, desc = "Next quickfix item" })
 vim.keymap.set("n", "[q", "<cmd>cprev<CR>", { noremap = true, silent = true, desc = "Previous quickfix item" })
